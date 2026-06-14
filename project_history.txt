@@ -1,0 +1,89 @@
+sudo hostnamectl set-hostname mephi-2026.domain.local
+hostname
+nmcli connection show
+sudo nmcli connection modify "Проводное подключение 1" ipv4.addresses 192.168.1.100/24 ipv4.gateway 192.168.1.1 ipv4.dns 8.8.8.8 ipv4.method manual
+sudo nmcli connection up enp0s3
+ip addr show enp0s3
+ip route
+
+ping -c 4 8.8.8.8 > /tmp/network_check.txt
+ping -c 4 192.168.1.1 >> /tmp/network_check.txt
+
+sudo dnf install -y 
+sudo dnf install -y nginx tcpdump libcap-ng-utils 
+sudo dnf download tcpdump --destdir /tmp
+ls /tmp | grep tcpdump
+sudo dnf remove -y tcpdump
+sudo rpm -ivh /tmp/tcpdump*.rpm
+tcpdump --version
+
+
+lsblk
+sudo fdisk /dev/sdb
+sudo mkfs.ext4 -L MEPHI_DATA /dev/sdb1
+sudo mkdir -p /data/mephi-web
+sudo nano /etc/fstab
+sudo systemctl daemon-reload
+sudo mount -a
+mount | grep mephi-web
+df -h
+lsblk
+
+sudo systemctl enable --now nginx
+systemctl status nginx
+journalctl -u nginx --since "5 minutes ago" > /tmp/nginx_recent_logs.txt
+
+sudo useradd mephi-admin
+sudo passwd mephi-admin
+sudo groupadd mephi-devs
+sudo usermod -aG mephi-devs mephi-admin
+sudo chown mephi-admin:mephi-devs /data/mephi-web
+sudo chmod 2775 /data/mephi-web
+ls -ld /data/mephi-web
+
+sudo semanage fcontext -a -t httpd_sys_content_t "/data/mephi-web(/.*)?"
+sudo restorecon -Rv /data/mephi-web
+getenforce
+ls -Zd /data/mephi-web
+
+sudo chmod u-s /usr/sbin/tcpdump
+sudo setcap cap_net_raw,cap_net_admin+ep /usr/sbin/tcpdump
+getcap /usr/sbin/tcpdump
+sudo -u mephi-admin tcpdump --help
+
+echo "root" | sudo tee /etc/ssh/denied_users
+echo "auth required pam_listfile.so onerr=fail item=user sense=deny file=/etc/ssh/denied_users" | sudo tee -a /etc/pam.d/system-auth
+echo "auth required pam_listfile.so onerr=fail item=user sense=deny file=/etc/ssh/denied_users" | sudo tee -a /etc/pam.d/sshd
+sudo systemctl restart sshd
+su - root
+
+sudo usermod -aG wheel mephi-admin
+su - mephi-admin
+echo "Hello from Student: M368878" > /data/mephi-web/index.html
+ls -l /data/mephi-web
+sudo nano /etc/nginx/nginx.conf
+sudo systemctl restart nginx
+
+ss -tulnp | grep :80
+sudo firewall-cmd --list-all
+sudo firewall-cmd --add-service=http --permanent
+sudo firewall-cmd --reload
+sudo firewall-cmd --list-all
+
+curl http://localhost
+curl http://192.168.1.100
+
+history > ~/project_history.txt
+ping -c 4 192.168.1.1 > ~/network_check.txt
+ping -c 4 8.8.8.8 >> ~/network_check.txt
+journalctl -u nginx --since "5 minutes ago" > ~/nginx_recent_logs.txt
+cp /etc/fstab ~/fstab.txt
+getenforce > ~/selinux_status.txt
+ls -Zd /data/mephi-web > ~/file_contexts.txt
+getcap /usr/sbin/tcpdump > ~/tcpdump_capabilities.txt
+stat /data/mephi-web > ~/permissions.txt
+id mephi-admin > ~/users_groups.txt
+getent group mephi-devs >> ~/users_groups.txt
+curl -s http://192.168.1.100 > ~/curl_output.txt
+cp /data/mephi-web/index.html ~/
+sudo dnf download tcpdump --destdir ~
